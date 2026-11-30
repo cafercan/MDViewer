@@ -1979,7 +1979,7 @@ dependencies = [
 name = "mdflowviewer"
 version = "3.7.1"
 dependencies = [
- "getrandom 0.3.4",
+ "getrandom 0.4.3",
  "gtk",
  "if-addrs",
  "mdflow-core",
