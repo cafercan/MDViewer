@@ -1802,16 +1802,26 @@ function applyFindHighlights() {
         return;
     }
 
-    CSS.highlights.delete(FIND_HL_ALL);
-    CSS.highlights.delete(FIND_HL_CURRENT);
-    if (!findMatches.length) return;
+    const hl = findHighlights();
+    hl.all.clear();
+    hl.current.clear();
+    for (const range of findMatches) hl.all.add(range);
+    if (findMatches[findIndex]) hl.current.add(findMatches[findIndex]);
+}
 
-    CSS.highlights.set(FIND_HL_ALL, new Highlight(...findMatches));
-    if (findMatches[findIndex]) {
-        const current = new Highlight(findMatches[findIndex]);
-        current.priority = 1;   // aktif eşleşme diğerlerinin üstüne boyanır
-        CSS.highlights.set(FIND_HL_CURRENT, current);
+// Vurgular bir kez kaydedilir, sonra yalnız içerikleri değişir. WebKitGTK
+// (Linux), kayıttan silinen bir Highlight'ın boyadığı yeri yeniden çizmiyor:
+// "h" yazıp "hsi"ye geçince eski "h" kutuları ekranda kalıyordu. clear()/add()
+// ise eski ve yeni aralıkları doğru şekilde yeniden boyatıyor.
+let findHl = null;
+function findHighlights() {
+    if (!findHl) {
+        findHl = { all: new Highlight(), current: new Highlight() };
+        findHl.current.priority = 1;   // aktif eşleşme diğerlerinin üstüne boyanır
+        CSS.highlights.set(FIND_HL_ALL, findHl.all);
+        CSS.highlights.set(FIND_HL_CURRENT, findHl.current);
     }
+    return findHl;
 }
 
 function scrollToFindMatch() {
@@ -1882,9 +1892,9 @@ function clearFind(resetInput = true) {
     findIndex = -1;
     if (isEditMode) LiveEditor.find([], -1, false);
 
-    if (findHighlightSupported) {
-        CSS.highlights.delete(FIND_HL_ALL);
-        CSS.highlights.delete(FIND_HL_CURRENT);
+    if (findHl) {
+        findHl.all.clear();
+        findHl.current.clear();
     }
     updateFindUI();
 }
