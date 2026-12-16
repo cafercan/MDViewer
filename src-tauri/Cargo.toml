@@ -28,7 +28,7 @@ sha2 = "0.10"
 snow = "0.10"
 spake2 = "0.4"
 if-addrs = "0.13"
-getrandom = "0.3"
+getrandom = "0.4"
 
 # Yalnız masaüstü: native dosya seçici, sistemde açma, pencere konumu.
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
