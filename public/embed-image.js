@@ -37,14 +37,76 @@
     function isDataDef(line) { return DEF_LINE.test(line); }
 
     /** Sondaki boşluklardan önceki son içerik konumu (düzenli ifade kullanmadan: büyük belge). */
-    function contentEnd(text) {
-        var e = text.length;
+    function contentEnd(text, end) {
+        var e = end === undefined ? text.length : end;
         while (e > 0) {
             var c = text.charCodeAt(e - 1);
             if (c !== 10 && c !== 13 && c !== 32 && c !== 9) break;
             e--;
         }
         return e;
+    }
+
+    /** pos'un satırı [başı, sonu]. */
+    function lineAt(text, pos) {
+        var s = text.lastIndexOf('\n', pos - 1) + 1;
+        var e = text.indexOf('\n', pos);
+        return [s, e === -1 ? text.length : e];
+    }
+
+    /** Satırın başı: düzenli ifadeler megabaytlık tanım satırını taramasın. */
+    function lineHead(text, line) { return text.slice(line[0], Math.min(line[1], line[0] + 200)); }
+
+    function isBlank(text, line) { return !lineHead(text, line).trim(); }
+
+    /**
+     * [from, to] aralığındaki ilk gömülü tanım satırından önceki son içerik
+     * konumu; aralıkta tanım yoksa -1.
+     */
+    function firstDefIn(text, from, to) {
+        for (var line = lineAt(text, from); ; line = lineAt(text, line[1] + 1)) {
+            if (isDataDef(lineHead(text, line))) return contentEnd(text, line[0]);
+            if (line[1] + 1 >= to || line[1] >= text.length) return -1;   // sonraki satır seçimde değil
+        }
+    }
+
+    var QUOTE = /^ {0,3}>/;
+    var LIST = /^[ \t]*(?:[-*+]|\d{1,9}[.)])(?:[ \t]|$)/;
+    var TABLE_RULE = /^[ \t]*\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$/;
+
+    /** Boş satırlarla ayrılan bloğun satırları (gömülü tanımlar hariç). */
+    function blockLines(text, pos) {
+        var lines = [];
+        var first = lineAt(text, pos);
+        if (isBlank(text, first)) return lines;
+        for (var up = first; up[0] > 0;) {
+            var prev = lineAt(text, up[0] - 1);
+            if (isBlank(text, prev) || isDataDef(lineHead(text, prev))) break;
+            lines.unshift(prev);
+            up = prev;
+        }
+        lines.push(first);
+        for (var down = first; down[1] < text.length;) {
+            var next = lineAt(text, down[1] + 1);
+            if (isBlank(text, next) || isDataDef(lineHead(text, next))) break;
+            lines.push(next);
+            down = next;
+        }
+        return lines;
+    }
+
+    /** pos tablo, alıntı (bilgi kutusu dahil) ya da liste içinde mi? */
+    function inContainer(text, pos) {
+        var heads = blockLines(text, pos).map(function (l) { return lineHead(text, l); });
+        return heads.some(function (h) {
+            return QUOTE.test(h) || LIST.test(h) || (h.indexOf('|') !== -1 && TABLE_RULE.test(h) && h.indexOf('-') !== -1);
+        });
+    }
+
+    /** pos'un bloğunun son satırının sonu. */
+    function blockEnd(text, pos) {
+        var lines = blockLines(text, pos);
+        return lines.length ? lines[lines.length - 1][1] : pos;
     }
 
     /** Belgenin sonuna eklenecek tanım metni (ayırıcı boş satır dahil). */
@@ -70,6 +132,14 @@
      */
     function insertion(text, from, to, id, dataUrl) {
         var def = '[' + id + ']: ' + dataUrl;
+        // Seçim gömülü tanımlara uzanıyorsa tanımlar silinmez: seçim ilk tanımdan önceki içerikte biter.
+        var stop = firstDefIn(text, from, to);
+        if (stop !== -1) {
+            to = Math.max(from, stop);
+            from = Math.min(from, to);
+        }
+        // Tablo, alıntı ya da liste bölünmez: görsel bloğun altına girer, seçim yerinde kalır.
+        if (inContainer(text, from)) from = to = blockEnd(text, to);
         // Görsel kendi paragrafında durur: satırdaki yazı bölünür, komşu satırla arada boş satır kalır.
         var lineStart = text.lastIndexOf('\n', from - 1) + 1;
         var lineEnd = text.indexOf('\n', to);

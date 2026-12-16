@@ -97,3 +97,24 @@ test('panoda metin varsa görsel alınmaz', () => {
     assert.equal(E.clipboardImage({ getData: () => '', items: [], files: [file] }), file);
     assert.equal(E.clipboardImage({ getData: () => '', items: [{ kind: 'string', type: 'text/html' }], files: [] }), null);
 });
+
+test('seçim tanımlara uzansa da tanımlar silinmez', () => {
+    const text = 'abc ![][img-1] def\n\n[img-1]: ' + URL1 + '\n';
+    const from = text.indexOf(' def');
+    const out = apply(text, E.insertion(text, from, text.length, 'img-2', URL2));
+    assert.equal(out, 'abc ![][img-1]\n\n![][img-2]\n\n[img-1]: ' + URL1 + '\n[img-2]: ' + URL2 + '\n');
+});
+
+test('tablo, alıntı ve liste bölünmez: görsel bloğun altına girer', () => {
+    const table = '| a | b |\n|---|---|\n| 1 | 2 |\n\nson\n';
+    const at = table.indexOf(' | 2 |');
+    assert.equal(apply(table, E.insertion(table, at, at, 'img-1', URL1)),
+        '| a | b |\n|---|---|\n| 1 | 2 |\n\n![][img-1]\n\nson\n\n[img-1]: ' + URL1 + '\n');
+    const quote = '> alıntı burada devam\n';
+    const q = quote.indexOf(' burada');
+    assert.equal(apply(quote, E.insertion(quote, q, q, 'img-1', URL1)),
+        '> alıntı burada devam\n\n![][img-1]\n\n[img-1]: ' + URL1 + '\n');
+    const list = '- bir\n- iki\n\nson\n';
+    assert.equal(apply(list, E.insertion(list, 3, 3, 'img-1', URL1)),
+        '- bir\n- iki\n\n![][img-1]\n\nson\n\n[img-1]: ' + URL1 + '\n');
+});

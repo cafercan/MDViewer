@@ -235,7 +235,8 @@
         var uf = url.from, ut = url.to;
         if (state.sliceDoc(uf, uf + 1) === '<') { uf++; ut--; }
         return {
-            id: state.sliceDoc(lab.from + 1, lab.to - 1), from: n.from, to: n.to, urlFrom: uf, urlTo: ut,
+            // Girintili tanımda Lezer düğümü girintiden sonra başlar; blok satır başından başlamalı
+            id: state.sliceDoc(lab.from + 1, lab.to - 1), from: state.doc.lineAt(n.from).from, to: n.to, urlFrom: uf, urlTo: ut,
             data: /^data:image\//i.test(state.sliceDoc(uf, uf + 11))
         };
     }
@@ -410,20 +411,43 @@
         if (!field) return true;
         var len = tr.startState.doc.length;
         var ranges = [];
-        var atEnd = false;
+        // Aralık süzgeci aralığın tam sınırına eklemeye izin verir; bu konumlara da yazılamaz
+        var guards = [];
         field.list.forEach(function (b) {
             if (b.kind !== 'imgdef') return;
             ranges.push(Math.max(0, b.from - 2), Math.min(len, b.to + 1));
-            if (b.to === len) atEnd = true;
+            if (b.from < 2) guards.push(0);          // belge tanımla başlıyor: başa yazılan tanımı bozar
+            if (b.to === len) guards.push(len);      // belge tanımla bitiyor: sona yazılan adrese eklenir
         });
         if (!ranges.length) return true;
-        if (atEnd) {
-            // Belge tanımla bitiyorsa en sona yazılan adrese eklenirdi
-            var touchesEnd = false;
-            tr.changes.iterChangedRanges(function (f) { if (f === len) touchesEnd = true; });
-            if (touchesEnd) return false;
-        }
-        return ranges;
+        var blocked = false;
+        tr.changes.iterChangedRanges(function (f, t) {
+            if (guards.some(function (g) { return f <= g && t >= g; })) blocked = true;
+        });
+        return blocked ? false : ranges;
+    });
+
+    /**
+     * Tanımın hemen altındaki boş satıra yazılan metnin önüne boş satır girer:
+     * CommonMark tanımın alt satırındaki "(...)" ya da "\"...\"" yazısını bağlantı
+     * başlığı sayar; metin tanıma katılır ve kartın içinde kaybolurdu.
+     */
+    var spaceAfterDefs = CM.EditorState.transactionFilter.of(function (tr) {
+        if (loading || !tr.docChanged || !tr.isUserEvent('input')) return tr;
+        var field = tr.startState.field(blockField, false);
+        if (!field) return tr;
+        var docA = tr.startState.doc;
+        var starts = [];
+        field.list.forEach(function (b) {
+            if (b.kind === 'imgdef' && b.to < docA.length && docA.lineAt(b.to + 1).length === 0) starts.push(b.to + 1);
+        });
+        if (!starts.length) return tr;
+        var at = [];
+        tr.changes.iterChanges(function (fA, tA, fB, tB, ins) {
+            if (fA === tA && starts.indexOf(fA) !== -1 && ins.length && ins.sliceString(0, 1) !== '\n') at.push(fB);
+        });
+        if (!at.length) return tr;
+        return [tr, { changes: at.map(function (p) { return { from: p, insert: '\n' }; }), sequential: true }];
     });
     function key(state, list) { return list.map(function (b) { return b.open ? 1 : 0; }).join(''); }
 
@@ -848,7 +872,7 @@
             CM.EditorState.tabSize.of(4),
             CM.indentUnit.of('    '),
             CM.markdown({ base: CM.markdownLanguage, extensions: [syntax], addKeymap: false, completeHTMLTags: false, pasteURLAsLink: true }),
-            focusField, blockField, inline, findField, protectDefs,
+            focusField, blockField, inline, findField, protectDefs, spaceAfterDefs,
             gutter.of(lineNumbersOn ? numbers() : []),
             attrs.of(contentAttrs()),
             CM.placeholder(T('Yazmaya başla…')),

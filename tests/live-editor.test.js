@@ -54,7 +54,8 @@ test('tanım satırına ve önündeki boş satıra yazılamaz', () => {
     assert.strictEqual(type(st, DOC.indexOf('\n[img-2]'), 'x'), DOC);   // tanım sonu
     // İçeriğin sonuna ve belgenin en sonuna yazılır
     assert.strictEqual(type(st, def - 2, '!'), DOC.slice(0, def - 2) + '!' + DOC.slice(def - 2));
-    assert.strictEqual(type(st, DOC.length, 'son'), DOC + 'son');
+    // Tanımların altına yazılan metin araya boş satır alır (başlık sanılmasın)
+    assert.strictEqual(type(st, DOC.length, 'son'), DOC + '\nson');
 });
 
 test('geri alma ve görsel ekleme korumaya takılmaz', () => {
@@ -71,4 +72,29 @@ test('geri alma ve görsel ekleme korumaya takılmaz', () => {
 test('belge tanımla bitiyorsa en sona yazılmaz', () => {
     const text = 'a\n\n[img-1]: ' + URL;
     assert.strictEqual(type(state(text), text.length, 'x'), text);
+});
+
+const imgdefs = (st) => ctx.LiveEditor._blocks(st).list.filter((b) => b.kind === 'imgdef');
+
+test('son tanımın altına yazılan metin tanıma katılmaz', () => {
+    const text = 'a\n\n[img-1]: ' + URL + '\n';
+    const st = state(text);
+    const end = imgdefs(st)[0].to;
+    const out = st.update({ changes: { from: text.length, insert: '(not)' }, selection: { anchor: text.length + 5 }, userEvent: 'input.type' });
+    assert.strictEqual(out.state.doc.toString(), text + '\n(not)');
+    assert.strictEqual(out.state.selection.main.head, out.state.doc.length);
+    assert.strictEqual(imgdefs(out.state)[0].to, end);
+});
+
+test('girintili tanım: blok satır başından, önündeki boş satır korunur', () => {
+    const text = 'a\n\n  [img-1]: ' + URL + '\n';
+    const st = state(text);
+    assert.strictEqual(imgdefs(st)[0].from, 3);
+    assert.strictEqual(type(st, 2, 'x'), text);
+});
+
+test('belge tanımla başlıyorsa başa yazılmaz', () => {
+    const text = '[img-1]: ' + URL + '\n';
+    assert.strictEqual(type(state(text), 0, 'x'), text);
+    assert.strictEqual(type(state('\n' + text), 0, 'x'), '\n' + text);
 });
