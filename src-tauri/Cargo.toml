@@ -29,6 +29,8 @@ snow = "0.10"
 spake2 = "0.4"
 if-addrs = "0.13"
 getrandom = "0.4"
+# Pencereye bırakılan görseli belgeye gömmek için (data: adresi)
+base64 = "0.23"
 
 # Yalnız masaüstü: native dosya seçici, sistemde açma, pencere konumu.
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]

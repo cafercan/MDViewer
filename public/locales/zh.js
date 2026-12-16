@@ -652,5 +652,9 @@ I18N.add('zh', {
     "Varsayılanlara dön": "恢复默认设置",
     "Dosya Yüklenirken Hata Oluştu": "加载文件时出错",
     "{label} rengi": "{label}颜色",
-    "{label} kodu": "{label}代码"
+    "{label} kodu": "{label}代码",
+    "kullanılmıyor": "未使用",
+    "Kullanılmayan görseli belgeden sil": "从文档中删除未使用的图片",
+    "Görsel çok büyük ({size}); en çok {max} gömülebilir.": "图片过大（{size}）；最多可嵌入 {max}。",
+    "Görsel okunamadı.": "无法读取图片。"
 });

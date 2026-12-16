@@ -652,5 +652,9 @@ I18N.add('ja', {
     "Varsayılanlara dön": "初期設定に戻す",
     "Dosya Yüklenirken Hata Oluştu": "ファイルの読み込み中にエラーが発生しました",
     "{label} rengi": "{label}の色",
-    "{label} kodu": "{label}のコード"
+    "{label} kodu": "{label}のコード",
+    "kullanılmıyor": "未使用",
+    "Kullanılmayan görseli belgeden sil": "使われていない画像を文書から削除",
+    "Görsel çok büyük ({size}); en çok {max} gömülebilir.": "画像が大きすぎます（{size}）。埋め込めるのは最大 {max} です。",
+    "Görsel okunamadı.": "画像を読み込めませんでした。"
 });

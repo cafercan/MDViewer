@@ -652,5 +652,9 @@ I18N.add('ru', {
     "Varsayılanlara dön": "Сбросить настройки",
     "Dosya Yüklenirken Hata Oluştu": "Ошибка при загрузке файла",
     "{label} rengi": "{label}: цвет",
-    "{label} kodu": "{label}: код"
+    "{label} kodu": "{label}: код",
+    "kullanılmıyor": "не используется",
+    "Kullanılmayan görseli belgeden sil": "Удалить неиспользуемое изображение из документа",
+    "Görsel çok büyük ({size}); en çok {max} gömülebilir.": "Изображение слишком большое ({size}); можно встроить не более {max}.",
+    "Görsel okunamadı.": "Не удалось прочитать изображение."
 });

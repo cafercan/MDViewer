@@ -652,5 +652,9 @@ I18N.add('fr', {
     "Varsayılanlara dön": "Rétablir les valeurs par défaut",
     "Dosya Yüklenirken Hata Oluştu": "Erreur lors du chargement du fichier",
     "{label} rengi": "Couleur {label}",
-    "{label} kodu": "Code {label}"
+    "{label} kodu": "Code {label}",
+    "kullanılmıyor": "inutilisée",
+    "Kullanılmayan görseli belgeden sil": "Supprimer l'image inutilisée du document",
+    "Görsel çok büyük ({size}); en çok {max} gömülebilir.": "Image trop volumineuse ({size}) ; {max} au maximum peuvent être intégrés.",
+    "Görsel okunamadı.": "Impossible de lire l'image."
 });
