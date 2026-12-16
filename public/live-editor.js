@@ -221,8 +221,27 @@
     var FRONT = /^---[ \t]*\n[\s\S]*?\n(?:---|\.\.\.)[ \t]*(?:\n|$)/;
     var BOX = /^:::(?:info|warning|danger)[ \t]*$/;
 
-    /** Belgedeki çizilecek bloklar: [{from, to, kind}] (satır sınırlarında). */
-    function blocksOf(state) {
+    /** Başvuru adı karşılaştırması harf ve boşluk duyarsızdır (CommonMark). */
+    function label(s) { return s.trim().replace(/\s+/g, ' ').toLowerCase(); }
+
+    /**
+     * Başvuru tanımı (`[ad]: adres`) → {from, to, urlFrom, urlTo, data}. Gömülü
+     * görselin (data: adresi) tanımı ayrıca 'imgdef' bloğu olur.
+     */
+    function linkDef(state, n) {
+        var lab = n.node.getChild('LinkLabel');
+        var url = n.node.getChild('URL');
+        if (!lab || !url) return null;
+        var uf = url.from, ut = url.to;
+        if (state.sliceDoc(uf, uf + 1) === '<') { uf++; ut--; }
+        return {
+            id: state.sliceDoc(lab.from + 1, lab.to - 1), from: n.from, to: n.to, urlFrom: uf, urlTo: ut,
+            data: /^data:image\//i.test(state.sliceDoc(uf, uf + 11))
+        };
+    }
+
+    /** Belgedeki çizilecek bloklar: [{from, to, kind}] (satır sınırlarında). defs: ad → tanım. */
+    function blocksOf(state, defs) {
         var out = [];
         var text = state.doc;
         var head = state.sliceDoc(0, Math.min(text.length, 20000));
@@ -259,6 +278,14 @@
                     if (/^\s*(?:`{3,}|~{3,})\s*mermaid\b/.test(text.lineAt(n.from).text)) kind = 'mermaid';
                 } else if (n.name === 'Blockquote') {
                     if (root.Callouts && root.Callouts.parse(state.sliceDoc(n.from, n.to))) kind = 'callout';
+                } else if (n.name === 'LinkReference') {
+                    var def = linkDef(state, n);
+                    if (def && !defs.has(label(def.id))) defs.set(label(def.id), def);
+                    if (def && def.data) {
+                        def.kind = 'imgdef';
+                        out.push(def);
+                        return false;
+                    }
                 }
                 // Yalnız en üst düzey: listedeki tablo kaynak olarak kalır
                 if (kind && n.node.parent && n.node.parent.name === 'Document') {
@@ -271,16 +298,133 @@
         return out.filter(function (b, i) { return i === 0 || b.from > out[i - 1].to; });
     }
 
+    /** Belgede görsel olarak kullanılan başvuru adları (kod içindekiler sayılmaz). */
+    function usedLabels(state) {
+        var used = new Set();
+        tree(state).iterate({
+            enter: function (n) {
+                if (n.name === 'FencedCode' || n.name === 'CodeBlock' || n.name === 'InlineCode' || n.name === 'LinkReference') return false;
+                if (n.name !== 'Image') return true;
+                var ref = imageRef(state, n.node);
+                if (ref !== null) used.add(label(ref));
+                return false;
+            }
+        });
+        return used;
+    }
+
+    /** `![metin][ad]`, `![ad][]` ve `![ad]` için ad; adresli görselde null. */
+    function imageRef(state, node) {
+        if (node.getChild('URL')) return null;
+        var lab = node.getChild('LinkLabel');
+        if (lab && lab.to - lab.from > 2) return state.sliceDoc(lab.from + 1, lab.to - 1);
+        var marks = node.getChildren('LinkMark');
+        return marks.length >= 2 ? state.sliceDoc(marks[0].to, marks[1].from) : null;
+    }
+
     function drawBlocks(state) {
-        var list = blocksOf(state);
+        var defs = new Map();
+        var list = blocksOf(state, defs);
+        var used = list.some(function (b) { return b.kind === 'imgdef'; }) ? usedLabels(state) : null;
         var deco = [];
+        var atomic = [];
         list.forEach(function (b) {
+            if (b.kind === 'imgdef') {
+                // Hiç açılmaz: megabaytlarca base64 metin olarak gösterilmez.
+                b.open = false;
+                var info = root.EmbedImage && root.EmbedImage.describeParts(
+                    state.sliceDoc(b.urlFrom, b.urlFrom + 64), b.urlTo - b.urlFrom, state.sliceDoc(b.urlTo - 2, b.urlTo));
+                var w = new ImgDef(b.id, info, used.has(label(b.id)), b.urlTo - b.urlFrom);
+                deco.push(D.replace({ widget: w, block: true }).range(b.from, b.to));
+                atomic.push(D.mark({}).range(b.from, b.to));
+                return;
+            }
             b.open = touches(state, b.from, b.to);
             if (b.open || b.to <= b.from) return;
             deco.push(D.replace({ widget: new Rendered(b.kind, state.sliceDoc(b.from, b.to), b.from), block: true }).range(b.from, b.to));
         });
-        return { list: list, deco: D.set(deco), key: key(state, list) };
+        return { list: list, deco: D.set(deco), atomic: D.set(atomic), defs: defs, key: key(state, list) };
     }
+
+    // --- gömülü görsel tanımı: belgenin sonundaki küçük kart ------------------------------
+    function ImgDef(id, info, used, length) { this.id = id; this.info = info; this.used = used; this.length = length; }
+    ImgDef.prototype = Object.create(CM.WidgetType.prototype);
+    ImgDef.prototype.eq = function (o) { return o.id === this.id && o.used === this.used && o.length === this.length; };
+    ImgDef.prototype.ignoreEvent = function () { return true; };
+    ImgDef.prototype.toDOM = function (v) {
+        var id = this.id;
+        var box = doc.createElement('div');
+        box.className = 'lp-imgdef' + (this.used ? '' : ' lp-imgdef-unused');
+        box.contentEditable = 'false';
+        var url = defUrl(v.state, id);
+        if (url) {
+            var img = doc.createElement('img');
+            img.src = url;
+            img.alt = '';
+            box.appendChild(img);
+        }
+        var name = doc.createElement('span');
+        name.className = 'lp-imgdef-name';
+        name.textContent = id;
+        box.appendChild(name);
+        var meta = doc.createElement('span');
+        meta.className = 'lp-imgdef-meta';
+        meta.textContent = (this.info ? this.info.type + ' · ' + root.EmbedImage.formatSize(this.info.bytes) : '') +
+            (this.used ? '' : ' · ' + T('kullanılmıyor'));
+        box.appendChild(meta);
+        if (!this.used) {
+            var b = doc.createElement('button');
+            b.type = 'button';
+            b.className = 'lp-imgdef-remove';
+            b.textContent = T('Kaldır');
+            b.title = T('Kullanılmayan görseli belgeden sil');
+            b.addEventListener('click', function (e) { e.preventDefault(); removeDef(v, id); });
+            box.appendChild(b);
+        }
+        box.addEventListener('mousedown', function (e) { if (!e.target.closest('button')) e.preventDefault(); });
+        return box;
+    };
+
+    function defUrl(state, id) {
+        var d = state.field(blockField).defs.get(label(id));
+        return d ? state.sliceDoc(d.urlFrom, d.urlTo) : '';
+    }
+
+    /** Kullanılmayan görselin tanım satırını (önündeki satır sonuyla) siler. */
+    function removeDef(v, id) {
+        var d = v.state.field(blockField).list.find(function (b) { return b.kind === 'imgdef' && label(b.id) === label(id); });
+        if (!d) return;
+        var from = d.from > 0 ? d.from - 1 : d.from;
+        var to = d.from > 0 ? d.to : Math.min(v.state.doc.length, d.to + 1);
+        v.dispatch({ changes: { from: from, to: to }, userEvent: 'delete', filter: false });
+    }
+
+    /**
+     * Gömülü görsel tanımları yazarken bozulmasın: tanım satırına ve hemen
+     * önündeki boş satıra yazılamaz (paragrafa yapışan tanım düz metne döner).
+     * Geri alma, diskten yükleme ve görsel ekleme/kaldırma bu süzgeçten geçmez.
+     */
+    var protectDefs = CM.EditorState.changeFilter.of(function (tr) {
+        if (loading || tr.isUserEvent('undo') || tr.isUserEvent('redo')) return true;
+        var field = tr.startState.field(blockField, false);
+        if (!field) return true;
+        var len = tr.startState.doc.length;
+        var ranges = [];
+        var atEnd = false;
+        field.list.forEach(function (b) {
+            if (b.kind !== 'imgdef') return;
+            ranges.push(Math.max(0, b.from - 2), Math.min(len, b.to + 1));
+            if (b.to === len) atEnd = true;
+        });
+        if (!ranges.length) return true;
+        if (atEnd) {
+            // Belge tanımla bitiyorsa en sona yazılan adrese eklenirdi
+            var touchesEnd = false;
+            tr.changes.iterChangedRanges(function (f) { if (f === len) touchesEnd = true; });
+            if (touchesEnd) return false;
+        }
+        return ranges;
+    });
     function key(state, list) { return list.map(function (b) { return b.open ? 1 : 0; }).join(''); }
 
     var blockField = CM.StateField.define({
@@ -290,12 +434,17 @@
             var parsed = CM.syntaxTree(tr.state) !== CM.syntaxTree(tr.startState);
             if (tr.docChanged || parsed || forced) return drawBlocks(tr.state);
             if (tr.selection && !dragging) {
-                var changed = v.list.some(function (b) { return !!b.open !== touches(tr.state, b.from, b.to); });
+                var changed = v.list.some(function (b) { return b.kind !== 'imgdef' && !!b.open !== touches(tr.state, b.from, b.to); });
                 if (changed) return drawBlocks(tr.state);
             }
             return v;
         },
-        provide: function (f) { return CM.EditorView.decorations.from(f, function (v) { return v.deco; }); }
+        provide: function (f) {
+            return [
+                CM.EditorView.decorations.from(f, function (v) { return v.deco; }),
+                CM.EditorView.atomicRanges.of(function (view) { return view.state.field(f).atomic; })
+            ];
+        }
     });
 
     // --- satır içi küçük parçalar -----------------------------------------------------
@@ -332,6 +481,21 @@
         el = doc.createElement('span');
         el.className = 'lp-' + this.type;
         if (this.type === 'bullet') el.textContent = '•';
+        return el;
+    };
+
+    /** Belgeye gömülü görsel (`![metin][ad]`, tanımı data: adresi). */
+    function RefImage(ref, alt, length) { this.ref = ref; this.alt = alt; this.length = length; }
+    RefImage.prototype = Object.create(CM.WidgetType.prototype);
+    RefImage.prototype.eq = function (o) { return label(o.ref) === label(this.ref) && o.alt === this.alt && o.length === this.length; };
+    RefImage.prototype.toDOM = function (v) {
+        var el = doc.createElement('span');
+        el.className = 'lp-image';
+        var img = doc.createElement('img');
+        img.alt = this.alt;
+        img.src = defUrl(v.state, this.ref);
+        img.addEventListener('load', function () { v.requestMeasure(); });
+        el.appendChild(img);
         return el;
     };
 
@@ -428,8 +592,20 @@
                         return true;
                     }
                     if (name === 'Image') {
-                        if (touches(state, n.from, n.to) || text.lineAt(n.from).to < n.to) out.push(SYNTAX.range(n.from, n.to));
-                        else out.push(D.replace({ widget: new Small('image', state.sliceDoc(n.from, n.to)) }).range(n.from, n.to));
+                        if (touches(state, n.from, n.to) || text.lineAt(n.from).to < n.to) { out.push(SYNTAX.range(n.from, n.to)); return false; }
+                        var src = state.sliceDoc(n.from, n.to);
+                        var ref = imageRef(state, n.node);
+                        var def = ref === null ? null : state.field(blockField).defs.get(label(ref));
+                        if (def && def.data) {
+                            // Gömülü görsel: adres widget'a kopyalanmaz, çizilirken belgeden okunur
+                            var alt = n.node.getChildren('LinkMark');
+                            alt = alt.length >= 2 ? state.sliceDoc(alt[0].to, alt[1].from) : '';
+                            out.push(D.replace({ widget: new RefImage(ref, alt, def.urlTo - def.urlFrom) }).range(n.from, n.to));
+                        } else {
+                            // Başka başvurulu görsel: tanımı eklenerek okuma görünümündeki gibi çizilir
+                            if (def) src += '\n\n' + state.sliceDoc(def.from, def.to);
+                            out.push(D.replace({ widget: new Small('image', src) }).range(n.from, n.to));
+                        }
                         return false;
                     }
                     if (name === 'Link') {
@@ -654,7 +830,7 @@
             var no = line.number + dir;
             if (no < 1 || no > v.state.doc.lines) return false;
             var next = v.state.doc.line(no);
-            var b = v.state.field(blockField).list.find(function (x) { return !x.open && next.from >= x.from && next.to <= x.to; });
+            var b = v.state.field(blockField).list.find(function (x) { return !x.open && x.kind !== 'imgdef' && next.from >= x.from && next.to <= x.to; });
             if (!b) return false;
             // Sarılan uzun satırda önce satırın son/ilk görsel sırasına gelinir
             var moved = v.moveVertically(s, dir > 0);
@@ -672,7 +848,7 @@
             CM.EditorState.tabSize.of(4),
             CM.indentUnit.of('    '),
             CM.markdown({ base: CM.markdownLanguage, extensions: [syntax], addKeymap: false, completeHTMLTags: false, pasteURLAsLink: true }),
-            focusField, blockField, inline, findField,
+            focusField, blockField, inline, findField, protectDefs,
             gutter.of(lineNumbersOn ? numbers() : []),
             attrs.of(contentAttrs()),
             CM.placeholder(T('Yazmaya başla…')),
@@ -695,6 +871,14 @@
                         return true;
                     }
                     return false;
+                },
+                paste: function (e) {
+                    // Ekran alıntısı (Snip, Print Screen) ya da kopyalanan görsel dosyası
+                    var file = root.EmbedImage && root.EmbedImage.clipboardImage(e.clipboardData);
+                    if (!file) return false;
+                    e.preventDefault();
+                    embedFile(file);
+                    return true;
                 },
                 focus: function (e, v) { later(v, true); },
                 blur: function (e, v) { later(v, false); }
@@ -732,6 +916,33 @@
         var link = doc.createElement('a');
         link.setAttribute('href', a.getAttribute('data-href') || '');
         opts.openLink(link);
+    }
+
+    // --- görsel gömme ----------------------------------------------------------------------
+    function tooBig(bytes) {
+        var E = root.EmbedImage;
+        if (bytes <= E.MAX_BYTES) return false;
+        opts.notify(T('Görsel çok büyük ({size}); en çok {max} gömülebilir.', { size: E.formatSize(bytes), max: E.formatSize(E.MAX_BYTES) }));
+        return true;
+    }
+
+    function embedFile(file) {
+        if (tooBig(file.size)) return;
+        root.EmbedImage.readFile(file).then(insertImage, function () { opts.notify(T('Görsel okunamadı.')); });
+    }
+
+    /** data: adresli görseli imlece gömer (tanımı belgenin sonuna). Geri alınabilir. */
+    function insertImage(dataUrl) {
+        var E = root.EmbedImage;
+        var info = E.describe(dataUrl);
+        if (!info) return false;
+        if (tooBig(info.bytes)) return false;
+        var text = view.state.doc.toString();
+        var s = view.state.selection.main;
+        var r = E.insertion(text, s.from, s.to, E.newId(text), dataUrl);
+        view.dispatch({ changes: r.changes, selection: { anchor: r.cursor }, userEvent: 'input.paste', filter: false, scrollIntoView: true });
+        view.focus();
+        return true;
     }
 
     function release() {
@@ -808,7 +1019,7 @@
     }
 
     root.LiveEditor = {
-        init: init, load: load, replaceAll: replaceAll, format: format,
+        init: init, load: load, replaceAll: replaceAll, format: format, insertImage: insertImage,
         text: function () { return view.state.doc.toString(); },
         scroller: function () { return view.scrollDOM; },
         focus: function () { view.focus(); },
@@ -836,6 +1047,9 @@
             if (view) view.dispatch({ effects: attrs.reconfigure(contentAttrs()) });
         },
         redraw: function () { if (view) view.requestMeasure(); },
-        _cellRanges: cellRanges
+        _cellRanges: cellRanges,
+        // Testler: düzenleyicinin durum eklentileri ve blok listesi (görünüm olmadan)
+        _extensions: extensions,
+        _blocks: function (state) { return state.field(blockField); }
     };
 })(globalThis);

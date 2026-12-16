@@ -595,5 +595,9 @@ I18N.add('az', {
     "Geri / ileri": "Geri / irəli",
     "Varsayılanlara dön": "Standarta qaytar",
     "Dosya Yüklenirken Hata Oluştu": "Fayl Yüklənərkən Xəta Baş Verdi",
-    "{label} rengi": "{label} rəngi"
+    "{label} rengi": "{label} rəngi",
+    "kullanılmıyor": "istifadə olunmur",
+    "Kullanılmayan görseli belgeden sil": "İstifadə olunmayan şəkli sənəddən sil",
+    "Görsel çok büyük ({size}); en çok {max} gömülebilir.": "Şəkil çox böyükdür ({size}); ən çox {max} yerləşdirilə bilər.",
+    "Görsel okunamadı.": "Şəkil oxunmadı."
 });

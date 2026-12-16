@@ -28,7 +28,7 @@ fn error(status: u16, msg: &str) -> (u16, &'static str, Vec<u8>) {
     (status, "application/json", body.into_bytes())
 }
 
-fn mime_for(p: &std::path::Path) -> &'static str {
+pub(crate) fn mime_for(p: &std::path::Path) -> &'static str {
     let ext = p.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
     match ext.as_str() {
         "png" => "image/png",

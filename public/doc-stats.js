@@ -15,6 +15,9 @@
         var text = String(markdown)
             .replace(/^﻿?---\r?\n[\s\S]*?\r?\n(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/, '')  // frontmatter
             .replace(/<!--[\s\S]*?-->/g, ' ')
+            .replace(/^ {0,3}\[[^\]\n]+\]:[ \t]*\S+[ \t]*$/gm, ' ')                 // başvuru tanımları
+            .replace(/data:image\/[a-z0-9.+-]+;base64,[A-Za-z0-9+\/=]*/gi, ' ')         // gömülü görseller
+            .replace(/!?\[([^\]\n]*)\]\[[^\]\n]*\]/g, '$1')                             // başvurulu bağlantı/görsel
             .replace(/!?\[([^\]\n]*)\]\([^)\n]*\)/g, '$1')                       // bağlantı adresleri
             .replace(/https?:\/\/\S+/g, ' ');
         var words = (text.match(/[\p{L}\p{N}]+(?:['’_-][\p{L}\p{N}]+)*/gu) || []).length;

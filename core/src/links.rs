@@ -11,9 +11,10 @@ pub const DENIED: &str = "Erişim reddedildi: çalışma klasörü dışında.";
 /// `list_notes` en çok bu kadar dosya döndürür (çok büyük klasörde arayüz donmasın).
 pub const NOTE_LIST_LIMIT: usize = 5000;
 
-/// Not içi aramada sonuç ve dosya boyu sınırı.
+/// Not içi aramada sonuç ve dosya boyu sınırı. Belgeye gömülü görseller
+/// (data: adresleri) notu megabaytlarca büyütebilir; bu veri aranmaz.
 pub const SEARCH_HIT_LIMIT: usize = 100;
-const SEARCH_FILE_LIMIT: u64 = 1024 * 1024;
+const SEARCH_FILE_LIMIT: u64 = 16 * 1024 * 1024;
 
 /// Arama için sadeleştirme: küçük harf, Türkçe I/İ/ı/i tek harf.
 /// Her karakter tek karaktere iner; konumlar kaynakla aynı kalır.
@@ -26,6 +27,25 @@ fn fold_char(c: char) -> char {
 
 fn fold(s: &str) -> String {
     s.chars().map(fold_char).collect()
+}
+
+/// Satırdan gömülü görsel verisini (`data:image/…;base64,…`) çıkarır:
+/// aramada base64'ün içinde rastgele eşleşme bulunmasın.
+fn without_embedded_data(line: &str) -> std::borrow::Cow<'_, str> {
+    const MARK: &str = "data:image/";
+    if !line.contains(MARK) {
+        return std::borrow::Cow::Borrowed(line);
+    }
+    let mut out = String::new();
+    let mut rest = line;
+    while let Some(i) = rest.find(MARK) {
+        out.push_str(&rest[..i]);
+        let run = &rest[i..];
+        let end = run.find(|c: char| c.is_whitespace() || c == ')' || c == '>').unwrap_or(run.len());
+        rest = &run[end..];
+    }
+    out.push_str(rest);
+    std::borrow::Cow::Owned(out)
 }
 
 /// Eşleşmenin çevresinden kısa alıntı.
@@ -194,9 +214,10 @@ impl Workspace {
                 continue;
             }
             let Ok(text) = crate::textfile::read_doc(&path) else { continue };
-            let Some((i, line)) = text.lines().enumerate().find(|(_, l)| fold(l).contains(&want)) else { continue };
+            let found = text.lines().map(without_embedded_data).enumerate().find(|(_, l)| fold(l).contains(&want));
+            let Some((i, line)) = found else { continue };
             note["line"] = json!(i + 1);
-            note["snippet"] = json!(snippet(line, &want));
+            note["snippet"] = json!(snippet(&line, &want));
             hits.push(note);
             if hits.len() >= SEARCH_HIT_LIMIT {
                 return json!({"success": true, "files": hits, "truncated": true});
@@ -555,7 +576,7 @@ pub(crate) fn move_to_trash(abs: &Path) -> std::io::Result<PathBuf> {
 
 #[cfg(test)]
 mod tests {
-    use super::{snippet, PathBuf, DENIED};
+    use super::{snippet, without_embedded_data, PathBuf, DENIED};
     use serde_json::json;
     use crate::workspace::tests::{p, ps, touch, tree};
     use crate::workspace::Workspace;
@@ -706,6 +727,19 @@ mod tests {
         assert_eq!(r["files"][0]["snippet"], "Bugün ısparta gülü aldım");
         assert_eq!(ws.search_notes("yok böyle")["files"], json!([]));
         assert_eq!(ws.search_notes("  ")["files"], json!([]));
+        drop(t);
+    }
+
+    #[test]
+    fn search_skips_embedded_image_data() {
+        let (t, ws) = search_fx();
+        let note = "# Ekran\n\nşema ![][img-1] burada\n\n[img-1]: data:image/png;base64,QUFBaRaMaQUFB\n";
+        std::fs::write(t.path().join("ekran.md"), note).unwrap();
+        assert_eq!(ws.search_notes("arama")["files"], json!([]));
+        let r = ws.search_notes("şema");
+        assert_eq!(r["files"][0]["name"], "ekran.md");
+        assert_eq!(r["files"][0]["snippet"], "şema ![][img-1] burada");
+        assert_eq!(without_embedded_data("a ![](data:image/png;base64,AB==) b"), "a ![]() b");
         drop(t);
     }
 

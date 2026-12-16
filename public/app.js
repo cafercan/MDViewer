@@ -198,6 +198,7 @@ async function initApp(settingsReady) {
         await native.onDropped((drop) => {
             if (drop.kind === 'file') openRecentFile(drop.path);
             else if (drop.kind === 'folder') openWorkspacePath(drop.path);
+            else if (drop.kind === 'image') embedDroppedImage(drop);
         });
 
         // Kaydedilmemiş değişiklikle kapanırken sor
@@ -1171,6 +1172,7 @@ function setupLiveEditor() {
         openLink: openDocumentLink,
         openWiki: openWikilink,
         save: () => saveFile(),
+        notify: showToast,
         onCursor: () => {},
         onFocus: (on) => { document.documentElement.classList.toggle('editor-focus', on); },
         onChange: () => {
@@ -1207,6 +1209,23 @@ function loadIntoEditor(text) {
     saveStatus.textContent = '';
     buildTableOfContents();
     refreshFind();
+}
+
+/**
+ * Pencereye bırakılan görsel dosyası (drop.rs) imlecin olduğu yere gömülür;
+ * okuma görünümündeyken önce düzenlemeye geçilir.
+ */
+function embedDroppedImage(drop) {
+    if (!currentFilePath) return;               // açık belge yok
+    if (!drop.data) {
+        showToast(drop.bytes > EmbedImage.MAX_BYTES
+            ? T('Görsel çok büyük ({size}); en çok {max} gömülebilir.',
+                { size: EmbedImage.formatSize(drop.bytes), max: EmbedImage.formatSize(EmbedImage.MAX_BYTES) })
+            : T('Görsel okunamadı.'));
+        return;
+    }
+    if (!isEditMode) btnEditMode.click();
+    LiveEditor.insertImage('data:' + drop.mime + ';base64,' + drop.data);
 }
 
 /** Açık tablo hücresi varsa yazılanı belgeye işler. */
@@ -1659,9 +1678,13 @@ function computeEditorMatches(query) {
     const out = [];
     const needle = findFold(query);
     if (!needle) return out;
-    const folded = findFoldChars(LiveEditor.text());
-    for (let hit = folded.text.indexOf(needle); hit !== -1; hit = folded.text.indexOf(needle, hit + needle.length)) {
-        out.push([folded.starts[hit], folded.ends[hit + needle.length - 1]]);
+    const text = LiveEditor.text();
+    // Gömülü görsellerin base64 verisi aranmaz (embed-image.js)
+    for (const [from, to] of EmbedImage.textRanges(text)) {
+        const folded = findFoldChars(text.slice(from, to));
+        for (let hit = folded.text.indexOf(needle); hit !== -1; hit = folded.text.indexOf(needle, hit + needle.length)) {
+            out.push([from + folded.starts[hit], from + folded.ends[hit + needle.length - 1]]);
+        }
     }
     return out;
 }

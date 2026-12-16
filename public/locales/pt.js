@@ -647,5 +647,9 @@ I18N.add('pt', {
     "Varsayılanlara dön": "Restaurar padrões",
     "Dosya Yüklenirken Hata Oluştu": "Erro ao carregar o arquivo",
     "{label} rengi": "Cor: {label}",
-    "{label} kodu": "Código: {label}"
+    "{label} kodu": "Código: {label}",
+    "kullanılmıyor": "não usada",
+    "Kullanılmayan görseli belgeden sil": "Excluir do documento a imagem não usada",
+    "Görsel çok büyük ({size}); en çok {max} gömülebilir.": "Imagem grande demais ({size}); é possível incorporar no máximo {max}.",
+    "Görsel okunamadı.": "Não foi possível ler a imagem."
 });

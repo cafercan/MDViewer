@@ -20,3 +20,8 @@ test('görevler özetin sonunda', () => {
     const s = S.count('bir iki', [{ checked: true }, { checked: false }]);
     assert.deepEqual(S.parts(s), ['2 kelime', '1 dk okuma', '1/2 görev']);
 });
+
+test('gömülü görsel verisi ve başvuru tanımları sayılmaz', () => {
+    const md = 'iki kelime ![][img-1]\n\n[img-1]: data:image/png;base64,QUFBQUFB/+=\n![ek](data:image/png;base64,QUJD)\n';
+    assert.equal(S.count(md).words, 3);
+});
