@@ -35,7 +35,9 @@ eklenene kadar Türkçe görünür. `index.html`'deki sabit metinler (yazı, `ti
   çevirilerde yer tutucuların korunduğunu denetler.
 
 Seçilen dil `localStorage` (`md_lang`) ve ayar dosyasında (`language`) tutulur;
-değişince sayfa yeniden yüklenir. Rust tarafının hata iletileri henüz Türkçedir.
+değişince sayfa yeniden yüklenir. Seçim yapılmamışsa sistem dili, desteklenmiyorsa
+İngilizce kullanılır. macOS, uygulamaya yalnız `Info.plist`'te bildirilen dilleri
+verir: yeni dili `packaging/macos/build-dmg.sh` içindeki `CFBundleLocalizations`'a da ekle. Rust tarafının hata iletileri henüz Türkçedir.
 
 ## Çalıştırma ve test
 

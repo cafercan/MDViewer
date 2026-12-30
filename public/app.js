@@ -1632,6 +1632,8 @@ async function loadSettings() {
     }
 
     // Kullanıcı tercihleri (Ayarlar paneli); bilinmeyen/eksik değer varsayılana döner
+    // Dil seçeneğinden önceki sürümün ayarları: arayüz Türkçeydi, öyle kalsın.
+    if (settings.theme && !settings.language) settings.language = 'tr';
     prefs = normalizePrefs(settings);
     applyLanguage(); // dil ayarı bu sayfanınkinden farklıysa yeniden yüklenir
     applyPrefs();

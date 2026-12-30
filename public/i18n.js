@@ -7,7 +7,8 @@
  *   sözlükte değer { one: '{n} note', other: '{n} notes' } olabilir (çoğul, vars.n'e göre)
  *
  * Seçilen dil localStorage'da tutulur (sayfa çizilmeden bilinsin diye) ve
- * ayar dosyasına da yazılır (settings.js). Dil değişince sayfa yeniden yüklenir.
+ * ayar dosyasına da yazılır (settings.js). Seçim yoksa sistem dili, o da
+ * desteklenmiyorsa İngilizce kullanılır. Dil değişince sayfa yeniden yüklenir.
  * index.html'deki sabit metinler i18n-page.js ile çevrilir.
  * Hem tarayıcıda (global I18N, T) hem Node'da (testler, hep Türkçe) çalışır.
  */
@@ -36,11 +37,23 @@
     function stored() {
         try {
             var v = root.localStorage && root.localStorage.getItem(KEY);
-            return known(v) ? v : 'tr';
-        } catch (e) { return 'tr'; }
+            return known(v) ? v : null;
+        } catch (e) { return null; }
     }
 
-    var lang = stored();
+    /** Sistem dillerinden desteklenen ilki; hiçbiri yoksa İngilizce. */
+    function system() {
+        var nav = root.navigator || {};
+        var list = nav.languages && nav.languages.length ? nav.languages : [nav.language];
+        for (var i = 0; i < list.length; i++) {
+            var code = String(list[i] || '').split(/[-_]/)[0].toLowerCase();
+            if (known(code)) return code;
+        }
+        return 'en';
+    }
+
+    var inNode = typeof module === 'object' && !!module.exports;
+    var lang = inNode ? 'tr' : (stored() || system());
     var info = LANGS.filter(function (l) { return l.code === lang; })[0];
 
     function fill(s, vars) {
