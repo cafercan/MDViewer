@@ -51,7 +51,7 @@
 | **Languages** | English, Türkçe, Azərbaycanca, Deutsch, Français, Español, Português, Русский, 日本語, 简体中文 |
 | **More** | PDF export, phone sync, in-app updates |
 
-The app starts in Turkish. To switch, open Settings (`Ctrl+,`) › **Görünüm** › **Dil** and pick your language. Some error messages are still Turkish only.
+On first launch the app uses your system language if it is supported, otherwise English. To change it, open Settings (`Ctrl+,`) › **Appearance** › **Language**. Versions up to 3.8.0 always start in Turkish; there the path is **Görünüm** › **Dil**. Some error messages are still Turkish only.
 
 ## Installation
 
