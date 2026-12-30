@@ -1,11 +1,19 @@
+# Ayda bir denetlenir; küçük güncellemeler ekosistem başına tek PR'da toplanır.
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
-    schedule: { interval: weekly }
+    schedule: { interval: monthly }
+    groups:
+      actions: { patterns: ["*"], update-types: [minor, patch] }
   - package-ecosystem: cargo
     directory: /
-    schedule: { interval: weekly }
+    schedule: { interval: monthly }
+    # Yalnız yama sürümleri: 0.x paketlerinde ara sürüm uyumsuz olabilir, ayrı PR gelsin
+    groups:
+      cargo-yama: { patterns: ["*"], update-types: [patch] }
   - package-ecosystem: npm
     directory: /
-    schedule: { interval: weekly }
+    schedule: { interval: monthly }
+    groups:
+      npm: { patterns: ["*"], update-types: [minor, patch] }
