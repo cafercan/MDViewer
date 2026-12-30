@@ -23,6 +23,7 @@
   <a href="https://github.com/cafercan/MDViewer/releases/latest"><b>Download</b></a> ·
   <a href="#features">Features</a> ·
   <a href="#installation">Installation</a> ·
+  <a href="#a-quick-tour">Tour</a> ·
   <a href="#syncing-with-your-phone">Sync</a> ·
   <a href="#development">Development</a>
 </p>
@@ -31,11 +32,16 @@
   <img src="docs/img/en-reading.webp" alt="Reading view: file explorer on the left; tasks, a callout and a Mermaid diagram in the note" width="900">
 </p>
 
-Your notes stay on your disk as plain `.md` files. No account and no server: if you want them on your phone, the two devices sync directly with each other.
+## Why MD Flow Viewer
+
+- **Your files stay yours.** Notes are plain `.md` files on your disk, readable in any other editor. No account and no server.
+- **Write where you read.** The live editor renders the note as you type instead of splitting the window into source and preview.
+- **Phone sync without a cloud.** Your computer and Android phone sync directly over your own network, end-to-end encrypted.
+- **Careful with untrusted files.** Documents are sanitized before they are shown, and file access is limited to the folders you open.
 
 ## Features
 
-| | |
+| Area | What you get |
 |---|---|
 | **Reading** | Live reload, table of contents, Mermaid, code highlighting, callouts (`> [!NOTE]`), `==highlights==`, focus mode |
 | **Writing** | Live editor that looks like the reading view, autosave, formatting shortcuts, task boxes you can tick while reading, screenshots pasted with `Ctrl+V` or images dropped on the window (embedded in the document, no separate file) |
@@ -46,6 +52,36 @@ Your notes stay on your disk as plain `.md` files. No account and no server: if 
 | **More** | PDF export, phone sync, in-app updates |
 
 The app starts in Turkish. To switch, open Settings (`Ctrl+,`) › **Görünüm** › **Dil** and pick your language. Some error messages are still Turkish only.
+
+## Installation
+
+Packages are on the [latest release page](https://github.com/cafercan/MDViewer/releases/latest).
+
+| System | File | How to install |
+|---|---|---|
+| **Windows** x64 | `.exe` | Run it. Needs [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/), which Windows 11 already includes |
+| **macOS** 11+, Apple Silicon | `.dmg` | Drag the app to Applications, then see [first launch](#first-launch-on-macos) |
+| **Debian / Ubuntu** 22.04+ | `.deb` | `sudo apt install ./mdflowviewer_*_amd64.deb` |
+| **Fedora / RHEL** | `.rpm` | `sudo dnf install ./mdflowviewer-*.x86_64.rpm` |
+| **openSUSE** | `.rpm` | `sudo zypper install ./mdflowviewer-*.x86_64.rpm` |
+| **Arch / Manjaro** | `.pkg.tar.zst` | `sudo pacman -U mdflowviewer-bin-*.pkg.tar.zst` |
+| **Android** | `.apk` | Open the file on the phone and install it |
+
+For Arch, `mdflowviewer` and `mdflowviewer-bin` are also on the AUR; the AUR version may lag behind.
+
+To open a `.md` file directly, right-click it and choose **Open With → MD Flow Viewer**.
+
+### First launch on macOS
+
+The app is not signed with an Apple Developer ID, so macOS blocks the first launch. Choose **System Settings → Privacy & Security → Open Anyway**, or run this once:
+
+```bash
+xattr -dr com.apple.quarantine "/Applications/MD Flow Viewer.app"
+```
+
+Installing through [C Launcher](https://github.com/cafercan/c-launcher) avoids this warning.
+
+## A quick tour
 
 ### Writing
 
@@ -76,39 +112,11 @@ Pick one from the gallery, mark your favorites or make your own.
 
 ### Android
 
-The same notes with an interface arranged for the phone: formatting bar, notes from shared text and home screen shortcuts. (Screenshots show the Turkish interface.)
+The same notes with an interface arranged for the phone: formatting bar, notes from shared text and home screen shortcuts.
 
 <p align="center">
-  <img src="docs/img/telefon.webp" alt="Android: reading, theme gallery and sync screens" width="820">
+  <img src="docs/img/en-phone.webp" alt="Android: note list, theme gallery and sync screens" width="820">
 </p>
-
-## Installation
-
-Packages are on the [latest release page](https://github.com/cafercan/MDViewer/releases/latest).
-
-| System | File | How to install |
-|---|---|---|
-| **Windows** x64 | `.exe` | Run it. Needs [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/), which Windows 11 already includes |
-| **macOS** 11+, Apple Silicon | `.dmg` | Drag the app to Applications, then see [first launch](#first-launch-on-macos) |
-| **Debian / Ubuntu** 22.04+ | `.deb` | `sudo apt install ./mdflowviewer_*_amd64.deb` |
-| **Fedora / RHEL** | `.rpm` | `sudo dnf install ./mdflowviewer-*.x86_64.rpm` |
-| **openSUSE** | `.rpm` | `sudo zypper install ./mdflowviewer-*.x86_64.rpm` |
-| **Arch / Manjaro** | `.pkg.tar.zst` | `sudo pacman -U mdflowviewer-bin-*.pkg.tar.zst` |
-| **Android** | `.apk` | Open the file on the phone and install it |
-
-For Arch, `mdflowviewer` and `mdflowviewer-bin` are also on the AUR; the AUR version may lag behind.
-
-To open a `.md` file directly, right-click it and choose **Open With → MD Flow Viewer**.
-
-### First launch on macOS
-
-The app is not signed with an Apple Developer ID, so macOS blocks the first launch. Choose **System Settings → Privacy & Security → Open Anyway**, or run this once:
-
-```bash
-xattr -dr com.apple.quarantine "/Applications/MD Flow Viewer.app"
-```
-
-Installing through [C Launcher](https://github.com/cafercan/c-launcher) avoids this warning.
 
 ## Syncing with your phone
 
@@ -145,6 +153,17 @@ npx tauri dev --no-dev-server
 ```
 
 Architecture, tests and packaging: [docs/GELISTIRME.md](docs/GELISTIRME.md) (in Turkish).
+
+## Contributing
+
+Bug reports and ideas are welcome in [Issues](https://github.com/cafercan/MDViewer/issues). For a pull request, please run the tests first:
+
+```bash
+cargo test --workspace
+node --test tests/*.test.js
+```
+
+Translations live in `public/locales/`, one file per language; fixes from native speakers are especially useful.
 
 ## License
 
