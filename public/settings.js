@@ -22,7 +22,7 @@ const PREF_DEFAULTS = {
     favoriteThemes: [], customThemes: [],
     autoUpdate: true, customCss: '',
     // dil (i18n.js); asıl seçim localStorage'dadır, bu kopya ayar dosyasında kalsın diye
-    language: 'tr',
+    language: I18N.lang, // seçilmemişse sistem dili (i18n.js)
 };
 const FONT_STACKS = {
     sans: null, // style.css varsayılanı

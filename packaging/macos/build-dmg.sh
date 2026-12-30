@@ -32,6 +32,8 @@ plutil -replace CFBundleVersion -string "$VERSION" "$PLIST"
 plutil -replace LSMinimumSystemVersion -string "11.0" "$PLIST"
 # .md dosyaları için "Birlikte Aç" menüsünde görün (varsayılan uygulama yapmaz)
 plutil -replace CFBundleDocumentTypes -json '[{"CFBundleTypeName":"Markdown","CFBundleTypeRole":"Editor","LSHandlerRank":"Alternate","LSItemContentTypes":["net.daringfireball.markdown","public.plain-text"],"CFBundleTypeExtensions":["md","markdown"]}]' "$PLIST"
+# Arayüz dilleri (public/i18n.js): bildirilmezse macOS sistem dilini WebView'a vermez
+plutil -replace CFBundleLocalizations -json '["tr","en","az","de","fr","es","pt","ru","ja","zh-Hans"]' "$PLIST"
 # Info.plist değişince imza bozulur: yeniden ad-hoc imzala
 codesign --force --deep --sign - "$APP"
 codesign --verify --deep --strict "$APP"

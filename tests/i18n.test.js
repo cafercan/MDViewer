@@ -10,8 +10,9 @@ const pub = path.join(__dirname, '..', 'public');
 const read = (f) => fs.readFileSync(path.join(pub, f), 'utf8');
 
 /** Sayfadaki gibi yükler: seçili dil localStorage'dan gelir. */
-function load(lang) {
-    const ctx = vm.createContext({ Intl, localStorage: { getItem: () => lang, setItem() {} } });
+function load(lang, languages) {
+    const navigator = languages && { languages, language: languages[0] };
+    const ctx = vm.createContext({ Intl, navigator, localStorage: { getItem: () => lang, setItem() {} } });
     vm.runInContext(read('i18n.js'), ctx);
     for (const f of fs.readdirSync(path.join(pub, 'locales'))) vm.runInContext(read('locales/' + f), ctx);
     return ctx;
@@ -45,8 +46,21 @@ test('sözlükte olmayan metin İngilizceye, o da yoksa Türkçeye düşer', () 
     assert.equal(c.T('Hiçbir sözlükte yok'), 'Hiçbir sözlükte yok');
 });
 
-test('bilinmeyen dil kodu Türkçeye döner', () => {
-    assert.equal(load('xx').I18N.lang, 'tr');
+test('dil seçilmemişse sistem dili, desteklenmiyorsa İngilizce kullanılır', () => {
+    const lang = (languages, stored = null) => load(stored, languages).I18N.lang;
+    assert.equal(lang(['tr-TR']), 'tr');
+    assert.equal(lang(['de-AT', 'en']), 'de');
+    assert.equal(lang(['pt_BR']), 'pt');
+    assert.equal(lang(['zh-Hans-CN']), 'zh');
+    assert.equal(lang(['nl-NL', 'fr-FR']), 'fr'); // listede desteklenen ilk dil
+    assert.equal(lang(['nl-NL']), 'en');
+    assert.equal(lang([]), 'en');
+    assert.equal(lang(undefined), 'en');
+});
+
+test('seçilmiş dil sistem dilinden önce gelir, bilinmeyen kayıt yok sayılır', () => {
+    assert.equal(load('tr', ['en-US']).I18N.lang, 'tr');
+    assert.equal(load('xx', ['ja-JP']).I18N.lang, 'ja');
 });
 
 test('her dil dosyası listede ve çevirilerde yer tutucular korunur', () => {

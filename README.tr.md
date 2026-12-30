@@ -48,7 +48,7 @@
 | **Notlar** | Klasör gezgini, sabitlenen notlar, günün notu, `[[wikilink]]` ve nota bağlananlar |
 | **Bulma** | Komut paleti, bütün notların içinde arama, sayfa içi arama, son açılanlar |
 | **Görünüm** | 60 tema, kendi temanı yapma, vurgu rengi, yazı ve aralık ayarları, özel CSS |
-| **Diller** | Türkçe, English, Azərbaycanca, Deutsch, Français, Español, Português, Русский, 日本語, 简体中文 (Ayarlar › Görünüm › Dil) |
+| **Diller** | Türkçe, English, Azərbaycanca, Deutsch, Français, Español, Português, Русский, 日本語, 简体中文 (Ayarlar › Görünüm › Dil; ilk açılışta sistem dili) |
 | **Diğer** | PDF'e aktarma, telefonla eşitleme, uygulama içinden güncelleme |
 
 ## Kurulum
@@ -63,7 +63,7 @@ Paketler [son sürüm sayfasındadır](https://github.com/cafercan/MDViewer/rele
 | **Fedora / RHEL** | `.rpm` | `sudo dnf install ./mdflowviewer-*.x86_64.rpm` |
 | **openSUSE** | `.rpm` | `sudo zypper install ./mdflowviewer-*.x86_64.rpm` |
 | **Arch / Manjaro** | `.pkg.tar.zst` | `sudo pacman -U mdflowviewer-bin-*.pkg.tar.zst` |
-| **Android** | `.apk` | Dosyayı telefonda açıp kurun |
+| **Android** | `.apk` | Dosyayı telefonda açıp kurun. En yeni APK [3.7.1 sürümünde](https://github.com/cafercan/MDViewer/releases/tag/v3.7.1); 3.8.0'da APK yok |
 
 Arch için AUR'da `mdflowviewer` ve `mdflowviewer-bin` de var; AUR sürümü geriden gelebilir.
 

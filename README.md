@@ -51,7 +51,7 @@
 | **Languages** | English, Türkçe, Azərbaycanca, Deutsch, Français, Español, Português, Русский, 日本語, 简体中文 |
 | **More** | PDF export, phone sync, in-app updates |
 
-The app starts in Turkish. To switch, open Settings (`Ctrl+,`) › **Görünüm** › **Dil** and pick your language. Some error messages are still Turkish only.
+On first launch the app uses your system language if it is supported, otherwise English. To change it, open Settings (`Ctrl+,`) › **Appearance** › **Language**. Versions up to 3.8.0 always start in Turkish; there the path is **Görünüm** › **Dil**. Some error messages are still Turkish only.
 
 ## Installation
 
@@ -65,7 +65,7 @@ Packages are on the [latest release page](https://github.com/cafercan/MDViewer/r
 | **Fedora / RHEL** | `.rpm` | `sudo dnf install ./mdflowviewer-*.x86_64.rpm` |
 | **openSUSE** | `.rpm` | `sudo zypper install ./mdflowviewer-*.x86_64.rpm` |
 | **Arch / Manjaro** | `.pkg.tar.zst` | `sudo pacman -U mdflowviewer-bin-*.pkg.tar.zst` |
-| **Android** | `.apk` | Open the file on the phone and install it |
+| **Android** | `.apk` | Open the file on the phone and install it. The latest APK is in [3.7.1](https://github.com/cafercan/MDViewer/releases/tag/v3.7.1); 3.8.0 has none |
 
 For Arch, `mdflowviewer` and `mdflowviewer-bin` are also on the AUR; the AUR version may lag behind.
 
