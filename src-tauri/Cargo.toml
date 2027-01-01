@@ -27,7 +27,7 @@ ureq = { version = "3", default-features = false, features = ["rustls"] }
 sha2 = "0.11"
 snow = "0.10"
 spake2 = "0.4"
-if-addrs = "0.13"
+if-addrs = "0.16"
 getrandom = "0.4"
 # Pencereye bırakılan görseli belgeye gömmek için (data: adresi)
 base64 = "0.23"
